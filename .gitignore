@@ -1,0 +1,14 @@
+# Runtime data — never committed
+runs/
+clones/
+var/
+
+# Local machine overrides
+config.local.json
+*.local
+
+# OS / editor noise
+.DS_Store
+*.swp
+__pycache__/
+*.pyc

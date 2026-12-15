@@ -1,0 +1,6 @@
+{
+  "claude_bin": "/opt/homebrew/bin/claude",
+  "port": 8787,
+  "default_branch": "main",
+  "retention": 20
+}
