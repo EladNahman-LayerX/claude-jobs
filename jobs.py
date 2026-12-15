@@ -373,7 +373,7 @@ def run_job(name, job, now, fire, late, reason):
                     ended_at=iso(now_local()), pid=None)
         write_json(run_dir / "meta.json", meta)
         log(f"FAILED (setup): {e}")
-        notify(job, name, ts, meta)
+        log(f"notify: {notify(job, name, ts, meta)}")
         prune_runs(name)
         return meta
 
@@ -456,7 +456,7 @@ def run_job(name, job, now, fire, late, reason):
     meta["ended_at"] = iso(now_local())
     meta["pid"] = None
     write_json(run_dir / "meta.json", meta)
-    notify(job, name, ts, meta)
+    log(f"notify: {notify(job, name, ts, meta)}")
     prune_runs(name)
     return meta
 
@@ -476,13 +476,14 @@ def have(bin_name):
 
 
 def notify(job, name, ts, meta):
+    """Post a desktop notification. Returns a short status string for the run log (never raises)."""
     policy = job.get("notify", "always")
     status = meta["status"]
     if status == "ok":
         if policy == "on-failure":
-            return
+            return "skipped (on-failure)"
         if policy == "on-finding" and not (meta.get("candidates") or 0):
-            return
+            return "skipped (on-finding, no findings)"
     run_url = f"http://localhost:{PORT}/runs/{name}/{ts}"
     report_file = RUNS_DIR / name / ts / "report.html"
     if status == "ok":
@@ -498,14 +499,25 @@ def notify(job, name, ts, meta):
         msg = f"{status} ({err}) — open run log"
         open_target = run_url
 
+    def osascript_banner():
+        script = f'display notification {json.dumps(msg)} with title {json.dumps(title)}'
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        return r.returncode == 0
+
     if have("terminal-notifier"):
-        subprocess.run([
+        r = subprocess.run([
             "terminal-notifier", "-title", title, "-message", msg,
             "-group", f"claude-jobs-{name}", "-open", open_target,
-        ], capture_output=True)
-    else:
-        script = f'display notification {json.dumps(msg)} with title {json.dumps(title)}'
-        subprocess.run(["osascript", "-e", script], capture_output=True)
+        ], capture_output=True, text=True)
+        if r.returncode == 0:
+            return "terminal-notifier"
+        lines = (r.stdout or r.stderr or "").strip().splitlines()
+        hint = lines[0] if lines else f"rc={r.returncode}"
+        # Common cause: notifications disabled for terminal-notifier in System Settings. Fall back.
+        if osascript_banner():
+            return f"osascript fallback (terminal-notifier failed: {hint})"
+        return f"FAILED — notifications disabled? grant terminal-notifier in System Settings ▸ Notifications ({hint})"
+    return "osascript" if osascript_banner() else "FAILED — grant notification permission in System Settings"
 
 
 # ------------------------------------------------------------------ tick

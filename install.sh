@@ -71,6 +71,18 @@ elif command -v brew >/dev/null 2>&1; then
 else
   warn "no terminal-notifier and no brew. Notifications fall back to osascript banners (not clickable)."
 fi
+# Fire a test notification so terminal-notifier registers in System Settings, and detect if
+# notifications are DENIED (the usual reason "notifications don't work" — the OS silently drops them).
+if command -v terminal-notifier >/dev/null 2>&1; then
+  tn_out="$(terminal-notifier -title 'claude-jobs' -message 'installed ✓ (test notification)' -group 'claude-jobs-install' 2>&1)"
+  if [[ $? -ne 0 || "$tn_out" == *"turned off"* ]]; then
+    warn "notifications are DISABLED for terminal-notifier — jobs will run but you'll see no alerts."
+    print "       Fix: System Settings ▸ Notifications ▸ terminal-notifier ▸ Allow Notifications (style: Alerts)."
+    print "       Or reset so macOS re-asks:  tccutil reset UserNotification fr.julienxx.oss.terminal-notifier"
+  else
+    ok "test notification fired — if you didn't see it, enable terminal-notifier in System Settings ▸ Notifications"
+  fi
+fi
 
 # --- render + load launchd agents ---
 mkdir -p "$LA"
@@ -95,5 +107,6 @@ print    "  add a job  run the /jobs skill inside Claude Code"
 print    "  tick runs hourly; a missed tick catches up on next wake"
 print ""
 note "one-time niceties:"
-print    "  • terminal-notifier → set to 'Alerts' in System Settings ▸ Notifications (so completion alerts stay clickable)"
+print    "  • Notifications: enable terminal-notifier in System Settings ▸ Notifications (Allow, style 'Alerts')."
+print    "    If alerts never appear, that grant is almost always the reason; the runner logs 'notify: FAILED …' when dropped."
 print    "  • after a major macOS upgrade you may need to re-grant Full Disk Access / re-run this installer"
