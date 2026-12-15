@@ -18,7 +18,7 @@ You want certain Claude tasks to run on a schedule, unattended, with the context
 ## Install
 
 ```sh
-git clone https://github.com/<you>/claude-jobs ~/claude-jobs
+git clone https://github.com/EladNahman-LayerX/claude-jobs ~/claude-jobs
 cd ~/claude-jobs
 ./install.sh
 ```
