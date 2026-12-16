@@ -19,8 +19,13 @@
   <string>__ROOT__</string>
   <key>RunAtLoad</key>
   <true/>
-  <key>StartInterval</key>
-  <integer>3600</integer>
+  <!-- StartCalendarInterval, not StartInterval: on some Macs launchd never starts a StartInterval
+       job ("pended nondemand spawn"). A dict with only Minute fires at minute 0 of every hour. -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
   <key>StandardOutPath</key>
   <string>__ROOT__/var/tick.out.log</string>
   <key>StandardErrorPath</key>
